@@ -1,0 +1,30 @@
+name: Board Kit release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+concurrency: board-kit-release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash test.sh
+      - uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: 'v2.5.0'
+      - run: |
+          set -euo pipefail
+          git archive --format=tar.gz --prefix=board-kit/ HEAD > board-kit.tar.gz
+          sha256sum board-kit.tar.gz > SHA256.txt
+          cosign sign-blob -y --bundle board-kit.bundle board-kit.tar.gz
+          gh release create "v$(cat VERSION)" board-kit.tar.gz board-kit.bundle SHA256.txt VERSION --latest --target "$GITHUB_SHA" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
