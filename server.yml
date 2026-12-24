@@ -1,0 +1,27 @@
+writeQueueSize: 2048
+rtspAddress: 0.0.0.0:8554
+rtspTransports: [tcp]
+rtspAuthMethods: [digest, basic]
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+moq: false
+authMethod: internal
+authInternalUsers:
+  - user: publisher
+    pass: "@PUB@"
+    ips: [127.0.0.1]
+    permissions:
+      - action: publish
+        path: camera
+  - user: admin
+    pass: @PASSWORD@
+    ips: @IPS@
+    permissions:
+      - action: read
+        path: camera
+paths:
+  camera:
+    runOnInit: /opt/board-rtsp/capture
+    runOnInitRestart: true

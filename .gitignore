@@ -1,0 +1,6 @@
+*.gz
+*.pem
+*.key
+.env
+*.local
+__pycache__/

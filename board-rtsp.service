@@ -1,0 +1,22 @@
+[Unit]
+Description=MOS Panel authenticated RTSP video
+After=network.target
+StartLimitIntervalSec=0
+[Service]
+User=boardrtsp
+Group=boardrtsp
+RuntimeDirectory=board-stream
+RuntimeDirectoryMode=0700
+SupplementaryGroups=video
+WorkingDirectory=/opt/board-rtsp
+ExecStart=/opt/board-rtsp/mediamtx /opt/board-rtsp/server.yml
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

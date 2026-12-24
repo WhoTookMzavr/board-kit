@@ -19,7 +19,7 @@ jobs:
       - run: bash test.sh
       - uses: sigstore/cosign-installer@v3
         with:
-          cosign-release: 'v2.5.0'
+          cosign-release: 'v2.6.1'
       - run: |
           set -euo pipefail
           git archive --format=tar.gz --prefix=board-kit/ HEAD > board-kit.tar.gz

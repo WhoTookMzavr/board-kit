@@ -1,0 +1,293 @@
+{
+  "zabbix_export": {
+    "version": "7.4",
+    "template_groups": [
+      {
+        "uuid": "a5c9e887b9654a64820dabac20277c43",
+        "name": "Templates/MOS Boards"
+      }
+    ],
+    "templates": [
+      {
+        "uuid": "b3dbb7a72609439f83808e33612cf8b3",
+        "template": "Board Kit 6",
+        "name": "Board Kit 6",
+        "groups": [
+          {
+            "name": "Templates/MOS Boards"
+          }
+        ],
+        "items": [
+          {
+            "uuid": "0e3e60c8d26849cdb230533218b74847",
+            "name": "OPS • Связь с агентом",
+            "key": "agent.ping",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "180e8d3b61dc4a73b7714e90f4d6ca9c",
+                "name": "{HOST.NAME} • Нет данных от OPS 3 минуты — проверить питание и сеть",
+                "expression": "nodata(/Board Kit 6/agent.ping,3m)=1",
+                "priority": "INFO"
+              }
+            ]
+          },
+          {
+            "uuid": "0536307f951c4e168d15c6a2a0a913e6",
+            "name": "OPS • Время работы",
+            "key": "system.uptime",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "1m",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "units": "uptime"
+          },
+          {
+            "uuid": "fb6f30640f56496b85bcc93c18de705e",
+            "name": "OPS • IPv4",
+            "key": "board.ip",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "1m",
+            "value_type": "CHAR",
+            "history": "30d",
+            "trends": "0",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "5799ac725cd7459eb35eb8a0b3dad546",
+                "name": "{HOST.NAME} • Сменился IPv4 — проверить адрес канала Amatek",
+                "expression": "last(/Board Kit 6/board.ip)<>last(/Board Kit 6/board.ip,#2)",
+                "priority": "WARNING"
+              }
+            ]
+          },
+          {
+            "uuid": "f7b5aaf6e3e141e9ad096b95db78c1d9",
+            "name": "OPS • MAC проводного интерфейса",
+            "key": "board.mac",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "1m",
+            "value_type": "CHAR",
+            "history": "30d",
+            "trends": "0",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ]
+          },
+          {
+            "uuid": "e46a7d79e8a64e818c20aa1c20f354ee",
+            "name": "OPS • Состояние board-rtsp",
+            "key": "systemd.unit.info[board-rtsp.service,ActiveState]",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "CHAR",
+            "history": "30d",
+            "trends": "0",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "4dc019c96a7749b2bb5996e06f620986",
+                "name": "{HOST.NAME} • Служба трансляции неактивна",
+                "expression": "count(/Board Kit 6/systemd.unit.info[board-rtsp.service,ActiveState],#4,\"ne\",\"active\")=4 and nodata(/Board Kit 6/systemd.unit.info[board-rtsp.service,ActiveState],90s)=0",
+                "priority": "HIGH"
+              }
+            ]
+          },
+          {
+            "uuid": "bc212f11a08e4e2ba3dcff564495b818",
+            "name": "OPS • FFmpeg",
+            "key": "proc.num[ffmpeg]",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "3a4b0dd26a7449458adf94776368263d",
+                "name": "{HOST.NAME} • FFmpeg — четыре нулевых значения подряд",
+                "expression": "count(/Board Kit 6/proc.num[ffmpeg],#4,\"eq\",0)=4 and nodata(/Board Kit 6/proc.num[ffmpeg],90s)=0",
+                "priority": "AVERAGE"
+              }
+            ]
+          },
+          {
+            "uuid": "ce927e7d779c4fafbd1f04d41f593172",
+            "name": "OPS • MediaMTX",
+            "key": "proc.num[mediamtx]",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "d7aceb73ef6d406594a341d2bce5cbd6",
+                "name": "{HOST.NAME} • MediaMTX — четыре нулевых значения подряд",
+                "expression": "count(/Board Kit 6/proc.num[mediamtx],#4,\"eq\",0)=4 and nodata(/Board Kit 6/proc.num[mediamtx],90s)=0",
+                "priority": "AVERAGE"
+              }
+            ]
+          },
+          {
+            "uuid": "4f4ab06e9b63480188623f3899833413",
+            "name": "OPS • Захват звука parec",
+            "key": "proc.num[parec]",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "bad636946bab455d86e1261cd2a89638",
+                "name": "{HOST.NAME} • Захват звука parec — четыре нулевых значения подряд",
+                "expression": "count(/Board Kit 6/proc.num[parec],#4,\"eq\",0)=4 and nodata(/Board Kit 6/proc.num[parec],90s)=0",
+                "priority": "WARNING"
+              }
+            ]
+          },
+          {
+            "uuid": "5a7c7abf86984306813d2fc5b4feba38",
+            "name": "OPS • RTSP TCP 8554",
+            "key": "net.tcp.listen[8554]",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "b902272aecc14911a3295279d5e6165e",
+                "name": "{HOST.NAME} • RTSP TCP 8554 — четыре нулевых значения подряд",
+                "expression": "count(/Board Kit 6/net.tcp.listen[8554],#4,\"eq\",0)=4 and nodata(/Board Kit 6/net.tcp.listen[8554],90s)=0",
+                "priority": "AVERAGE"
+              }
+            ]
+          },
+          {
+            "uuid": "e8cccd8c1a8d45d68e9da87a6e46f801",
+            "name": "OPS • TCP-соединения Amatek",
+            "key": "board.nvr.connections",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "7886deb5d0f1454da505cb1def1cb895",
+                "name": "{HOST.NAME} • TCP-соединения Amatek — четыре нулевых значения подряд",
+                "expression": "count(/Board Kit 6/board.nvr.connections,#4,\"eq\",0)=4 and nodata(/Board Kit 6/board.nvr.connections,90s)=0",
+                "priority": "WARNING"
+              }
+            ]
+          },
+          {
+            "uuid": "9970b9ea65a847839541293ba335a087",
+            "name": "OPS • Последнее продвижение кадров FFmpeg",
+            "key": "board.frame.mtime",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "15s",
+            "value_type": "UNSIGNED",
+            "history": "30d",
+            "trends": "90d",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ],
+            "units": "unixtime",
+            "description": "0 — нет метки или доступа",
+            "triggers": [
+              {
+                "uuid": "ad4cba2884b34918a90c418b78fef9b9",
+                "name": "{HOST.NAME} • Метка кадров не обновляется или недоступна",
+                "expression": "max(/Board Kit 6/board.frame.mtime,#4)<now()-60 and count(/Board Kit 6/board.frame.mtime,#4)=4 and nodata(/Board Kit 6/board.frame.mtime,90s)=0",
+                "priority": "AVERAGE"
+              }
+            ]
+          },
+          {
+            "uuid": "2fe0cdbb558e444887b4f729046f9aed",
+            "name": "OPS • Версия Board Kit",
+            "key": "board.version",
+            "type": "ZABBIX_ACTIVE",
+            "delay": "1m",
+            "value_type": "CHAR",
+            "history": "30d",
+            "trends": "0",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mos-board"
+              }
+            ]
+          }
+        ],
+        "description": "Agent 2 active. Для Board Kit 6. Не совмещать с прежним шаблоном на одном узле."
+      }
+    ]
+  }
+}

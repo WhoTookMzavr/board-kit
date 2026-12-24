@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Board Kit after startup and while online
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+RandomizedDelaySec=15s
+[Install]
+WantedBy=timers.target
