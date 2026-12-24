@@ -27,3 +27,16 @@ printf 'да\n' | bash -eu -c "$prompt"
 if printf 'no\n' | bash -eu -c "$prompt"; then exit 1; fi
 if bash -eu -c "$prompt" </dev/null; then exit 1; fi
 test "$(grep -n 'install -m 644 board-rtsp.service' install.sh | cut -d: -f1)" -lt "$(grep -n 'bash zabbix.sh' install.sh | cut -d: -f1)"
+source ./desktop.sh
+loginctl() {
+ if [[ $1 == list-sessions ]]; then printf '%s\n' $sessions; return; fi
+ printf 'Active=yes\nRemote=no\nType=wayland\nClass=user\nName=%s\n' "$2"
+}
+sessions=sample
+[[ $(desktop_user) == sample ]]
+sessions="sample other"
+[[ -z $(desktop_user) ]]
+sessions=root
+[[ -z $(desktop_user) ]]
+sessions=''
+[[ -z $(desktop_user) ]]

@@ -54,10 +54,8 @@ stage "3/6. Проверка видео и микрофона"
 echo "Detected $profile on $device"
 fps=30
 vm=standard
-u=doska
 if [[ $profile == cvt ]]; then
  fps=25
- u=teacher
  if [[ -f $d/video-mode && $(cat "$d/video-mode") == native ]]; then vm=native; fi
  read -rp "Режим видео [$vm] (standard 1080p15 или native H264 1080p25): " choice
  vm=${choice:-$vm}
@@ -69,19 +67,18 @@ case $vm in
 esac
 echo "Testing camera for 3 seconds, no files saved."
 timeout 15 ffmpeg -nostdin -hide_banner -loglevel error -xerror -f v4l2 -input_format "$fmt" -video_size 1920x1080 -framerate "$fps" -i "$device" -vf "setpts=N/($fps*TB)" -frames:v "$((fps*3))" -f null - || { echo "Camera test failed. Check fuser -v $device or try standard mode"; exit 1; }
-for candidate in "$u" teacher doska; do
- if uid=$(id -u "$candidate" 2>/dev/null) && [[ -S /run/user/$uid/pulse/native ]]; then u=$candidate; break; fi
-done
-u=${DESKTOP_USER:-$u}
 units=/etc/systemd/system
 sock=/run/board-mic.sock
 tmp=$work
 if [[ $mode == audio ]]; then
-  read -rp "Пользователь рабочего стола [$u]: " selection
-  u=${selection:-$u}
-  [[ $u =~ ^[a-zA-Z_][a-zA-Z_0-9-]*$ ]] || exit 1
-  uidnum=$(id -u "$u")
-  ((uidnum>0)) || exit 1
+  source ./desktop.sh
+  guess=${DESKTOP_USER:-$(desktop_user)}
+  while true; do
+    read -rp "Пользователь рабочего стола${guess:+ [$guess]}: " selection
+    u=${selection:-$guess}
+    if [[ $u =~ ^[a-zA-Z_][a-zA-Z_0-9-]*$ ]] && uidnum=$(id -u "$u" 2>/dev/null) && ((uidnum>0)); then break; fi
+    echo "Введите имя существующего пользователя графической сессии, кроме root."
+  done
   pulse=(runuser -u "$u" -- env XDG_RUNTIME_DIR="/run/user/$uidnum" PULSE_SERVER="unix:/run/user/$uidnum/pulse/native")
   for c in pactl parec ffmpeg timeout; do command -v "$c" >/dev/null || { echo "Missing $c"; exit 1; }; done
   ffmpeg -protocols 2>/dev/null | grep -w unix >/dev/null || { echo "FFmpeg needs unix protocol"; exit 1; }

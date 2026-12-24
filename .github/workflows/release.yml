@@ -9,7 +9,12 @@ permissions:
   id-token: write
 concurrency: board-kit-release
 jobs:
+  secrets-check:
+    uses: ./.github/workflows/secrets.yml
+    permissions:
+      contents: read
   release:
+    needs: secrets-check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
