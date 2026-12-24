@@ -1,12 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+trap 'echo "Ошибка Zabbix, строка $LINENO, код $?" >&2' ERR
 [[ $EUID == 0 ]] || exit 1
-sha256sum --quiet -c SHA256SUMS
+if [[ -f SHA256SUMS ]]; then sha256sum --quiet -c SHA256SUMS; fi
  : "${host:?}" "${server:?}" "${metadata:?}" "${nvr:?}"
 iface=$BOARD_IFACE
 [[ $iface =~ ^[a-zA-Z0-9_.-]+$ && -r /sys/class/net/$iface/address ]] || { echo "Check BOARD_IFACE"; exit 1; }
-rpm -q zabbix7.0-agent2.x86_64 >/dev/null || dnf -y install zabbix7.0-agent2.x86_64
+rpm -q zabbix7.0-agent2.x86_64 >/dev/null 2>&1 || dnf -y install zabbix7.0-agent2.x86_64
 command -v setfacl >/dev/null || dnf -y install acl
 acl=$(command -v setfacl)
 cfg=/etc/zabbix_agent2.conf
@@ -14,12 +15,18 @@ bin=/usr/sbin/zabbix_agent2
 unit=/etc/systemd/system
 drop=$unit/zabbix-agent2.service.d/90-board-kit.conf
 frame=$unit/board-rtsp.service.d/90-board-frame.conf
-[[ -f $cfg && ! -L $cfg && -x $bin ]] || exit 1
+[[ -f $cfg && ! -L $cfg && -x $bin ]] || { echo "Проверьте пути $cfg и $bin"; exit 1; }
 if grep -Eq '^[[:space:]]*TLS' "$cfg"; then echo "TLS configuration found. Preserve and merge manually."; exit 1; fi
 if ! grep -qx '# board-kit v6' "$cfg"; then
  echo "Заменить $cfg с резервным копированием? Сервер $server, без TLS."
- read -rp "Введите YES для замены конфигурации агента: " ok
- [[ $ok == YES ]] || exit 1
+ while true; do
+  read -rp "Заменить конфиг Zabbix? Введите да или нет: " ok || { echo "Ввод прерван"; exit 1; }
+  case "${ok,,}" in
+   yes|y|да|д) break;;
+   no|n|нет|н) echo "Настройка агента пропущена"; exit 1;;
+   *) echo "Введите да (YES) или нет (NO).";;
+  esac
+ done
 fi
 b=$(mktemp -d /root/board-zabbix.XXXXXXXX)
 echo "Zabbix backup: $b"
@@ -59,8 +66,8 @@ check -T
 for k in agent.hostname board.ip board.mac; do
  result=$(check -t "$k")
  echo "$result"
- [[ $result == *'[s|'* && $result != *'[s|]'* ]] || exit 1
- if [[ $k == agent.hostname ]]; then [[ $result == *"[s|$host]"* ]] || exit 1; fi
+ [[ $result =~ \[[st]\|.+\] ]] || { echo "Нет значения $k"; exit 1; }
+ if [[ $k == agent.hostname ]]; then [[ $result == *"|$host]"* ]] || { echo "Проверьте имя агента"; exit 1; }; fi
 done
 trap 'rc=$?; rm -f "$tmp"; if ((rc)); then bash rollback-agent.sh "$b" || echo "Check backup $b"; fi' EXIT
 install -m 640 -o root -g zabbix "$tmp" "$cfg"

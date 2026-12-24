@@ -18,3 +18,12 @@ with tempfile.TemporaryDirectory() as d:
     s=(pathlib.Path(d)/'server.yml').read_text()
     assert '["192.0.2.9"]' in s and '@PUB@' not in s and '@PASSWORD@' not in s
 PY
+
+# Regression: empty input must not abort, explicit refusal must not consent.
+prompt=$(sed -n '/^ while true; do$/,/^ done$/p' zabbix.sh)
+test -n "$prompt"
+printf '\nYES\n' | bash -eu -c "$prompt"
+printf 'да\n' | bash -eu -c "$prompt"
+if printf 'no\n' | bash -eu -c "$prompt"; then exit 1; fi
+if bash -eu -c "$prompt" </dev/null; then exit 1; fi
+test "$(grep -n 'install -m 644 board-rtsp.service' install.sh | cut -d: -f1)" -lt "$(grep -n 'bash zabbix.sh' install.sh | cut -d: -f1)"

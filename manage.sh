@@ -9,6 +9,7 @@ install -d -m 700 "$state"
 install -d -m 755 "$dir" /usr/local/sbin
 tools=(VERSION bootstrap.sh manage.sh check.sh)
 activate() {
+ install -m 644 wizard.sh zabbix.sh rollback-agent.sh "$dir/"
  install -m 644 "${tools[@]}" "$dir/"
  install -m 755 cli.sh /usr/local/sbin/board-kit
  install -m 644 board-kit-update.{timer,service} "$units/"
@@ -49,6 +50,7 @@ apply)
  systemctl is-active --quiet board-rtsp || exit 1
  if systemctl is-active --quiet board-record; then exit 0; fi
  paths=("$d"/{capture,mediamtx,frames.py,camera.py,LICENSE} "$units"/{board-rtsp.service,board-kit-update.service,board-kit-update.timer} /usr/local/sbin/{board-record,board-kit})
+ for f in wizard.sh zabbix.sh rollback-agent.sh; do if [[ -f $dir/$f ]]; then paths+=("$dir/$f"); fi; done
  for f in "${tools[@]}"; do paths+=("$dir/$f"); done
  audio=$(cat "$d/av-mode")
  if [[ $audio == audio ]]; then paths+=("$m"/{mic.py,pcm.py}); fi

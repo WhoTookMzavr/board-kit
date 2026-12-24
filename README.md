@@ -21,7 +21,7 @@ cd /root && curl -q -fsSL https://raw.githubusercontent.com/WhoTookMzavr/board-k
 3. Введите адрес Zabbix без порта, метку регистрации, IPv4 местного регистратора,
    проверьте интерфейс. Настройки остаются на панели. Активные проверки на TCP
    10051 без TLS предназначены для согласованной внутренней сети. При наличии
-   TLS установка останавливается. YES подтверждает замену конфига с копией.
+   TLS установка останавливается. На этапе 6 ответ «да» подтверждает замену конфига с копией. Enter повторяет вопрос.
 4. Для CVT выберите standard (1080p15 H.264). Проверьте пользователя PulseAudio.
    По умолчанию звук G.711 μ-law. Без рабочей сессии возможна тишина.
 5. Нажмите Enter для доступа только с регистратора или добавьте IP рабочих мест.
@@ -36,6 +36,7 @@ cd /root && curl -q -fsSL https://raw.githubusercontent.com/WhoTookMzavr/board-k
 board-kit status
 board-kit version
 board-kit test
+board-kit monitor
 board-kit logs
 board-kit update
 board-kit pause
@@ -80,3 +81,5 @@ board.nvr.connections читает соединения с введённым IP
 к workflow, поскольку обновления выполняются с правами root. Не добавляйте
 локальные файлы и пароли в Git. MediaMTX v1.22.1 скачивается отдельно с
 проверкой фиксированной суммы. Лицензия в LICENSE-MediaMTX.
+
+Журнал первичной установки — /root/board-install.log. Команда board-kit monitor повторяет настройку агента без остановки видео. IP в списке доступа RTSP при этом не меняется.

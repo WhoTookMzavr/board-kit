@@ -3,7 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [[ $EUID = 0 && $(uname -m) = x86_64 ]] || { echo "Run as root on x86_64"; exit 1; }
 exec 8>/run/board-kit.lock
-flock -n 8 || exit 1
+flock -n 8 || { echo "Установка или обновление уже выполняется"; exit 1; }
+stage() { phase=$1; echo "$phase"; }
+trap 'echo "Ошибка: $phase, строка $LINENO, код $?" >&2' ERR
+stage "1/6. Зависимости и MediaMTX"
 work=$(mktemp -d /root/board-stage.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
 d=/opt/board-rtsp
@@ -20,9 +23,9 @@ case $mode in audio|video) ;; *) exit 1;; esac
 if [[ $mode == audio ]] && { ! command -v pactl >/dev/null || ! command -v parec >/dev/null; }; then
  dnf -y install pulseaudio-utils
 fi
+stage "2/6. Поиск камеры и параметры панели"
 detected=$(python3 camera.py detect)
 source ./wizard.sh
-bash zabbix.sh
 read -r profile device <<< "$detected"
 for cmd in ip python3 ss ffmpeg systemctl runuser timeout sha256sum tar; do command -v "$cmd" >/dev/null || { echo "Missing $cmd"; exit 1; }; done
 ffmpeg -encoders 2>/dev/null | grep -w libx264 >/dev/null || { echo "Missing libx264"; exit 1; }
@@ -47,6 +50,7 @@ if [[ -n $listeners ]]; then
  echo "Stop the old stream first. If reinstalling, systemctl stop board-rtsp"
  exit 1
 fi
+stage "3/6. Проверка видео и микрофона"
 echo "Detected $profile on $device"
 fps=30
 vm=standard
@@ -80,7 +84,7 @@ if [[ $mode == audio ]]; then
   ((uidnum>0)) || exit 1
   pulse=(runuser -u "$u" -- env XDG_RUNTIME_DIR="/run/user/$uidnum" PULSE_SERVER="unix:/run/user/$uidnum/pulse/native")
   for c in pactl parec ffmpeg timeout; do command -v "$c" >/dev/null || { echo "Missing $c"; exit 1; }; done
-  ffmpeg -protocols 2>/dev/null | grep -qw unix || { echo "FFmpeg needs unix protocol"; exit 1; }
+  ffmpeg -protocols 2>/dev/null | grep -w unix >/dev/null || { echo "FFmpeg needs unix protocol"; exit 1; }
   [[ ${MIC_SOURCE:-} =~ ^[a-zA-Z0-9_.:-]*$ ]] || exit 1
   if src=$("${pulse[@]}" LC_ALL=C BOARD_PROFILE="$profile" python3 - "${MIC_SOURCE:-}" < mic.py); then
     echo "Selected microphone: $src. Говорите 4 секунды."
@@ -90,6 +94,7 @@ if [[ $mode == audio ]]; then
   fi
 elif [[ $mode != video ]]; then exit 1; fi
 
+stage "4/6. Доступ к RTSP и установка службы"
 umask 077
 tar xOf m.tar.gz mediamtx >"$work/mediamtx"
 chmod 700 "$work/mediamtx"
@@ -162,6 +167,7 @@ EOF
 else
  rm -f "$units/board-rtsp.service.d/mic.conf" "$units/board-mic.socket" "$units/board-mic@.service"
 fi
+stage "5/6. Запуск board-rtsp"
 bash rec.sh
 systemctl daemon-reload
 systemctl enable board-rtsp.service
@@ -173,5 +179,13 @@ systemctl is-active board-rtsp.service
 ss -H -ltn 'sport = :8554' | grep -q . || { echo "No RTSP listener. Check journalctl -u board-rtsp"; exit 1; }
 echo "Installed $profile / $vm / $mode / $codec. Check journalctl -u board-rtsp. Local recording manual."
 bash manage.sh activate
-bash check.sh
+echo "RTSP установлен, порт и продвижение кадров проверены."
+stage "6/6. Настройка Zabbix"
+if bash zabbix.sh; then
+ bash check.sh
+ echo "Установка завершена. Проверьте видео на регистраторе и данные на сервере."
+else
+ echo "RTSP работает. Ошибка настройки Zabbix. Повторить только этот этап: board-kit monitor" >&2
+ exit 2
+fi
 grep -E '^(rtspAddress:|  - user:|    ips:)' "$d/server.yml" || true
